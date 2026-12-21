@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Qui est-ce ? Le quiz pixellisé</title>
+<script src="questions.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+  :root {
+    --bg: #1a0f1f; --panel: #2a1830; --panel2: #36203d; --ink: #fbeedd; --muted: #b9a3b8;
+    --neon: #ff4f8b; --gold: #ffc94a; --cyan: #4fe3d6; --good: #6be38a; --bad: #ff6b5b;
+    --c0: #ff4f8b; --c1: #4fe3d6; --c2: #ffc94a; --c3: #a98bff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    color: var(--ink); font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    background: radial-gradient(circle at 50% -10%, #4a1f45 0%, var(--bg) 60%) fixed;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 40px; }
+  h1 { margin: 0; text-align: center; color: var(--gold); text-shadow: 3px 3px 0 var(--neon); transform: rotate(-1.5deg); font-size: clamp(2rem, 8vw, 3rem); }
+  .tag { text-align: center; color: var(--muted); margin: 8px 0 20px; }
+  h2 { margin: 0 0 12px; color: var(--cyan); font-size: 1.15rem; }
+  .card { background: var(--panel); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  button {
+    font: inherit; cursor: pointer; border: none; border-radius: 14px; padding: 12px 18px;
+    background: var(--neon); color: #fff; font-weight: bold; touch-action: manipulation;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: var(--panel2); color: var(--ink); }
+  button.gold { background: var(--gold); color: #2a1830; }
+  button.wide { width: 100%; font-size: 1.15rem; padding: 16px; }
+  input[type=text] { font: inherit; width: 100%; background: var(--panel2); color: var(--ink); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; }
+  input[type=text]:focus { outline: none; border-color: var(--cyan); }
+  .small { color: var(--muted); font-size: .9rem; }
+  .err { color: var(--bad); min-height: 1.3em; margin-top: 8px; }
+  .stack > * + * { margin-top: 10px; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  .code { font-size: 3rem; letter-spacing: .25em; font-weight: bold; color: var(--gold); text-align: center; }
+  .qr { display: flex; justify-content: center; margin: 10px 0; }
+  .qr svg { background: #fff; border-radius: 12px; width: 230px; height: 230px; }
+  .players { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pill { background: var(--panel2); border-radius: 99px; padding: 7px 14px; }
+  .pill.off { opacity: .4; }
+  .pill.done { background: var(--good); color: #1a0f1f; font-weight: bold; }
+  .rowsb { display: flex; justify-content: space-between; align-items: center; }
+  .hud { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); margin-bottom: 8px; }
+  .pts { font-size: 2rem; font-weight: bold; color: var(--gold); font-variant-numeric: tabular-nums; }
+  canvas.pix { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 14px; image-rendering: pixelated; background: #000; }
+  .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin: 10px 0 12px; }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--good), var(--gold), var(--bad)); }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choices button { padding: 16px 8px; font-size: 1.05rem; min-height: 68px; color: #1a0f1f; }
+  .choices button:nth-child(1) { background: var(--c0); }
+  .choices button:nth-child(2) { background: var(--c1); }
+  .choices button:nth-child(3) { background: var(--c2); }
+  .choices button:nth-child(4) { background: var(--c3); }
+  .choices button.picked { outline: 4px solid #fff; }
+  .choices.locked button:not(.picked) { opacity: .3; }
+  .choices button.right { background: var(--good) !important; opacity: 1 !important; }
+  .choices button.wrong { background: var(--bad) !important; color: #fff; }
+  .verdict { text-align: center; font-size: 1.35rem; font-weight: bold; margin-top: 12px; min-height: 1.6em; }
+  .big { font-size: 2.1rem; text-align: center; font-weight: bold; margin: 8px 0; }
+  ol.board { list-style: none; padding: 0; margin: 0; counter-reset: r; }
+  ol.board li { counter-increment: r; display: flex; align-items: center; gap: 12px; background: var(--panel2); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 1.1rem; }
+  ol.board li::before { content: counter(r); font-weight: bold; color: var(--muted); width: 1.6em; text-align: center; }
+  ol.board li:nth-child(1) { background: linear-gradient(90deg, #6b4a10, var(--panel2)); font-size: 1.25rem; }
+  ol.board li:nth-child(1)::before { content: "🥇"; }
+  ol.board li:nth-child(2)::before { content: "🥈"; }
+  ol.board li:nth-child(3)::before { content: "🥉"; }
+  ol.board li.me { outline: 3px solid var(--cyan); }
+  ol.board .n { flex: 1; }
+  ol.board .s { color: var(--gold); font-weight: bold; font-variant-numeric: tabular-nums; }
+  ol.board .d { color: var(--good); font-size: .85rem; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Qui est-ce ?</h1>
+  <p class="tag">La photo s'affine. Plus tu trouves vite, plus tu marques.</p>
+
+  <!-- ============ ACCUEIL ============ -->
+  <div class="screen on" id="sHome">
+    <div class="card stack">
+      <h2>Rejoindre la partie</h2>
+      <input type="text" id="jName" placeholder="Ton pseudo" maxlength="18" autocomplete="off">
+      <input type="text" id="jCode" placeholder="Code (4 lettres)" maxlength="4" autocomplete="off" style="text-transform:uppercase; letter-spacing:.2em">
+      <button class="wide" id="jGo">Rejoindre</button>
+      <div class="err" id="jErr"></div>
+    </div>
+    <div class="card">
+      <h2>Organiser</h2>
+      <p class="small">Ouvre la salle sur ton ordi ou ta télé, les autres scannent le QR code.</p>
+      <button class="ghost wide" id="hGo">Ouvrir une salle</button>
+      <div class="err" id="hErr"></div>
+    </div>
+  </div>
+
+  <!-- ============ ORGANISATEUR ============ -->
+  <div class="screen" id="sHost">
+    <div class="card" id="lobbyCard">
+      <h2>Scanne pour jouer</h2>
+      <div class="qr" id="qr"></div>
+      <p class="small" style="text-align:center">ou ouvre <b id="siteUrl"></b> et entre le code :</p>
+      <div class="code" id="code">····</div>
+    </div>
+    <div class="card" id="hRoundCard" style="display:none">
+      <div class="hud"><span id="hRoundLbl"></span><span class="pts" id="hTime"></span></div>
+      <canvas class="pix" id="hCv"></canvas>
+      <div class="big" id="hAnswer"></div>
+    </div>
+    <div class="card">
+      <div class="rowsb"><h2 style="margin:0">Joueurs</h2><span class="small" id="hCount"></span></div>
+      <div class="players" id="hPlayers"></div>
+    </div>
+    <div class="card" id="hBoardCard" style="display:none">
+      <h2 id="hBoardTitle">Classement</h2>
+      <ol class="board" id="hBoard"></ol>
+    </div>
+    <button class="gold wide" id="hNext" disabled>Lancer la partie</button>
+    <p class="small" style="text-align:center">Garde cette page ouverte pendant toute la partie.</p>
+  </div>
+
+  <!-- ============ JOUEUR ============ -->
+  <div class="screen" id="sPlayer">
+    <div id="pWait" class="card" style="text-align:center">
+      <div class="big" id="pWaitBig">C'est bon !</div>
+      <p id="pWaitTxt">En attente du lancement…</p>
+    </div>
+    <div id="pGame" style="display:none">
+      <div class="hud"><span id="pRound"></span><span class="pts" id="pPts"></span><span id="pTotal"></span></div>
+      <canvas class="pix" id="pCv"></canvas>
+      <div class="bar"><div id="pBar"></div></div>
+      <div class="choices" id="pChoices"></div>
+      <div class="verdict" id="pVerdict"></div>
+    </div>
+    <div id="pEnd" class="card" style="display:none">
+      <div class="big" id="pEndBig"></div>
+      <ol class="board" id="pBoard"></ol>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const Q = window.QUIZ;
+const DUR = Q.duration * 1000, SHARP = Q.sharpAt * 1000;
+const MAX_PTS = 1000, MIN_PTS = 100;
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ================= Photos et pixellisation ================= */
+const images = {};
+function loadImage(src) {
+  if (!images[src]) images[src] = new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  return images[src];
+}
+const small = document.createElement("canvas"), sg = small.getContext("2d");
+function drawPixel(cv, img, cols) {
+  const g = cv.getContext("2d");
+  const W = img.naturalWidth, H = img.naturalHeight;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (cols >= W) { g.imageSmoothingEnabled = true; g.drawImage(img, 0, 0); return; }
+  const rows = Math.max(1, Math.round(cols * H / W));
+  small.width = cols; small.height = rows;
+  sg.imageSmoothingEnabled = true; sg.drawImage(img, 0, 0, cols, rows);
+  g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, W, H);
+}
+// même schéma que les GIF : 5 pixels de large au départ, quasi net (120) à sharpAt, puis tenu
+function colsAt(ms, W) {
+  const end = Math.min(120, W), p = Math.min(1, Math.max(0, ms / SHARP));
+  return Math.round(5 * Math.pow(end / 5, Math.pow(p, 1.2)));
+}
+const ptsAt = ms => Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * Math.min(1, ms / DUR));
+
+/* ================= Transport temps réel (Supabase Realtime) =================
+   Un canal par partie. L'organisateur envoie "h2p", les joueurs "p2h".     */
+let sb = null;
+function realtime(code, presenceKey, presenceData, onMsg, onPresence) {
+  if (window.MOCK_TRANSPORT) return window.MOCK_TRANSPORT(code, presenceKey, presenceData, onMsg, onPresence);
+  sb = sb || window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_KEY);
+  const ch = sb.channel("quiz-" + code, { config: { broadcast: { self: false }, presence: { key: presenceKey } } });
+  ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload));
+  if (onPresence) ch.on("presence", { event: "sync" }, () => onPresence(ch.presenceState()));
+  return new Promise((ok, ko) => {
+    let done = false;
+    ch.subscribe(async status => {
+      if (status === "SUBSCRIBED") { await ch.track(presenceData); if (!done) { done = true; ok({ send: p => ch.send({ type: "broadcast", event: "msg", payload: p }) }); } }
+      else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !done) { done = true; ko(new Error(status)); }
+    });
+  });
+}
+function libsOk() { return window.MOCK_TRANSPORT || (window.supabase && window.supabase.createClient); }
+
+/* ================= ORGANISATEUR ================= */
+const H = { tx: null, code: "", players: new Map(), online: new Set(), rounds: [], i: -1, state: "lobby", t0: 0, timer: 0, raf: 0 };
+// players : name -> { id, score, answer:{choice, ok, pts} | null, last }
+
+$("hGo").onclick = async () => {
+  if (!libsOk()) return $("hErr").textContent = "Pas de connexion internet.";
+  $("hGo").disabled = true; $("hErr").textContent = "Ouverture de la salle…";
+  H.rounds = shuffle(Q.questions).map(q => ({ ...q, choices: shuffle([q.answer, ...q.decoys]) }));
+  H.rounds.forEach(r => loadImage(r.photo));
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  H.code = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
+  try {
+    H.tx = await realtime(H.code, "host", { role: "host" }, onPlayerMsg, onPresence);
+  } catch (e) { $("hGo").disabled = false; return $("hErr").textContent = "Connexion impossible (" + e.message + "). Réessaie."; }
+  $("hErr").textContent = "";
+  show("sHost");
+  $("code").textContent = H.code;
+  const base = location.href.split("#")[0];
+  $("siteUrl").textContent = base.replace(/^https?:\/\//, "").replace(/index\.html$/, "");
+  try { const qr = qrcode(0, "M"); qr.addData(base + "#" + H.code); qr.make(); $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) {}
+  renderHostPlayers();
+  // signal régulier : les joueurs savent que la salle est vivante
+  setInterval(() => H.tx.send({ t: "ping", state: H.state }), 5000);
+};
+
+function onPresence(state) {
+  H.online = new Set();
+  for (const metas of Object.values(state)) for (const m of metas) if (m.role === "player") H.online.add(m.name);
+  renderHostPlayers();
+}
+
+function snapshot() {
+  if (H.state === "round") { const r = H.rounds[H.i]; return { t: "round", i: H.i, n: H.rounds.length, photo: r.photo, choices: r.choices, elapsed: performance.now() - H.t0 }; }
+  if (H.state === "reveal") return revealMsg();
+  if (H.state === "end") return { t: "end", board: ranking() };
+  return { t: "lobby" };
+}
+
+function onPlayerMsg(m) {
+  if (!m || typeof m !== "object") return;
+  const name = String(m.name || "").trim().slice(0, 18), id = String(m.id || "");
+  if (m.t === "hello") {
+    if (!name) return;
+    let p = H.players.get(name);
+    if (p && p.id !== id && H.online.has(name) && p.seen && Date.now() - p.seen < 15000) return H.tx.send({ t: "refused", id, why: "Ce pseudo est déjà pris." });
+    if (!p) {
+      if (H.state === "end") return H.tx.send({ t: "refused", id, why: "La partie est terminée." });
+      p = { score: 0, answer: null, last: 0 }; H.players.set(name, p);
+    }
+    p.id = id; p.seen = Date.now();
+    H.tx.send({ t: "welcome", id, name, score: p.score, snap: snapshot() });
+    renderHostPlayers();
+  }
+  if (m.t === "alive") { const p = H.players.get(name); if (p && p.id === id) p.seen = Date.now(); }
+  if (m.t === "answer" && H.state === "round" && m.i === H.i) {
+    const p = H.players.get(name);
+    if (!p || p.id !== id || p.answer) return;
+    const r = H.rounds[H.i], choice = String(m.choice);
+    const ms = Math.min(DUR, performance.now() - H.t0); // temps mesuré ici : impossible de tricher depuis le téléphone
+    p.answer = { choice, ok: choice === r.answer, pts: choice === r.answer ? ptsAt(ms) : 0 };
+    renderHostPlayers();
+    const active = [...H.players.entries()].filter(([n]) => H.online.has(n));
+    if (active.length && active.every(([, x]) => x.answer)) endRound();
+  }
+}
+
+$("hNext").onclick = () => {
+  if (H.state === "lobby") startRound();
+  else if (H.state === "round") endRound();
+  else if (H.state === "reveal") H.i >= H.rounds.length - 1 ? endGame() : startRound();
+};
+
+async function startRound() {
+  H.i++; H.state = "round";
+  for (const p of H.players.values()) { p.answer = null; p.last = 0; }
+  const r = H.rounds[H.i];
+  const img = await loadImage(r.photo);
+  H.t0 = performance.now();
+  H.tx.send(snapshot());
+  $("lobbyCard").style.display = "none"; $("hBoardCard").style.display = "none"; $("hRoundCard").style.display = "";
+  $("hRoundLbl").textContent = `Photo ${H.i + 1}/${H.rounds.length}`;
+  $("hAnswer").textContent = "";
+  $("hNext").textContent = "Arrêter la photo";
+  renderHostPlayers();
+  cancelAnimationFrame(H.raf);
+  const loop = () => {
+    if (H.state !== "round") return;
+    const ms = performance.now() - H.t0;
+    drawPixel($("hCv"), img, colsAt(ms, img.naturalWidth));
+    $("hTime").textContent = Math.max(0, Math.ceil((DUR - ms) / 1000)) + " s";
+    if (ms > DUR + 700) return endRound(); // petite marge pour les réponses de dernière seconde
+    H.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function ranking() {
+  return [...H.players.entries()].map(([name, p]) => ({ name, score: p.score, last: p.last })).sort((a, b) => b.score - a.score);
+}
+function revealMsg() {
+  const r = H.rounds[H.i], results = {};
+  for (const [name, p] of H.players) results[name] = { choice: p.answer ? p.answer.choice : null, gained: p.last, score: p.score };
+  return { t: "reveal", i: H.i, n: H.rounds.length, photo: r.photo, choices: r.choices, answer: r.answer, results, board: ranking() };
+}
+
+async function endRound() {
+  if (H.state !== "round") return;
+  H.state = "reveal";
+  cancelAnimationFrame(H.raf);
+  for (const p of H.players.values()) { p.last = p.answer ? p.answer.pts : 0; p.score += p.last; }
+  H.tx.send(revealMsg());
+  const r = H.rounds[H.i];
+  drawPixel($("hCv"), await loadImage(r.photo), 1e9);
+  $("hAnswer").textContent = r.answer; $("hTime").textContent = "";
+  renderBoard($("hBoard"), ranking(), null, true);
+  $("hBoardTitle").textContent = "Classement provisoire"; $("hBoardCard").style.display = "";
+  $("hNext").textContent = H.i >= H.rounds.length - 1 ? "Voir le classement final" : "Photo suivante";
+  renderHostPlayers();
+}
+
+function endGame() {
+  H.state = "end";
+  H.tx.send({ t: "end", board: ranking() });
+  $("hRoundCard").style.display = "none";
+  $("hBoardTitle").textContent = "🏆 Classement final";
+  renderBoard($("hBoard"), ranking(), null, false);
+  $("hNext").textContent = "Partie terminée"; $("hNext").disabled = true;
+}
+
+function renderHostPlayers() {
+  const box = $("hPlayers"); box.innerHTML = "";
+  const all = [...H.players.entries()];
+  for (const [name, p] of all) box.append(el("span", "pill" + (H.online.has(name) ? "" : " off") + (H.state === "round" && p.answer ? " done" : ""), name));
+  if (!all.length) box.append(el("span", "small", "Personne pour l'instant…"));
+  const online = all.filter(([n]) => H.online.has(n)).length;
+  const answered = all.filter(([, p]) => p.answer).length;
+  $("hCount").textContent = H.state === "round" ? `${answered}/${online} ont répondu` : `${online} connecté${online > 1 ? "s" : ""}`;
+  if (H.state === "lobby") $("hNext").disabled = all.length === 0;
+  else if (H.state !== "end") $("hNext").disabled = false;
+}
+
+function renderBoard(ol, board, me, withDelta) {
+  ol.innerHTML = "";
+  for (const b of board) {
+    const li = el("li", b.name === me ? "me" : "");
+    li.append(el("span", "n", b.name), el("span", "s", b.score + " pts"));
+    if (withDelta && b.last) li.append(el("span", "d", "+" + b.last));
+    ol.append(li);
+  }
+}
+
+/* ================= JOUEUR ================= */
+const P = { tx: null, id: "", name: "", code: "", round: null, img: null, t0: 0, raf: 0, answered: null, lastHost: 0, joined: false };
+P.id = sessionStorage.getItem("qec-id") || Math.random().toString(36).slice(2);
+sessionStorage.setItem("qec-id", P.id);
+
+if (location.hash.length > 1) $("jCode").value = location.hash.slice(1).toUpperCase().slice(0, 4);
+$("jName").value = localStorage.getItem("qec-name") || "";
+$("jGo").onclick = join;
+[$("jName"), $("jCode")].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") join(); }));
+
+async function join() {
+  const name = $("jName").value.trim().slice(0, 18);
+  const code = $("jCode").value.trim().toUpperCase();
+  if (!name) return $("jErr").textContent = "Choisis un pseudo.";
+  if (code.length !== 4) return $("jErr").textContent = "Le code fait 4 lettres.";
+  if (!libsOk()) return $("jErr").textContent = "Pas de connexion internet.";
+  localStorage.setItem("qec-name", name);
+  P.name = name; P.code = code;
+  $("jErr").textContent = "Connexion…"; $("jGo").disabled = true;
+  Q.questions.forEach(q => loadImage(q.photo)); // précharge les photos
+  try {
+    P.tx = P.tx || await realtime(code, "p-" + P.id, { role: "player", name }, onHostMsg, null);
+  } catch (e) { $("jGo").disabled = false; return $("jErr").textContent = "Connexion impossible, réessaie."; }
+  P.joined = false;
+  for (let k = 0; k < 6 && !P.joined && !P.refused; k++) { P.tx.send({ t: "hello", id: P.id, name }); await sleep(1500); }
+  if (!P.joined && !P.refused) { $("jGo").disabled = false; $("jErr").textContent = "Partie introuvable : vérifie le code."; }
+}
+setInterval(() => { if (P.joined) P.tx.send({ t: "alive", id: P.id, name: P.name }); }, 5000);
+
+function onHostMsg(m) {
+  if (!m || typeof m !== "object") return;
+  P.lastHost = Date.now();
+  if (m.t === "refused" && m.id === P.id) { P.refused = true; $("jErr").textContent = m.why; $("jGo").disabled = false; show("sHome"); return; }
+  if (m.t === "welcome" && m.id === P.id) {
+    if (P.joined) return;
+    P.joined = true; P.refused = false; $("jErr").textContent = ""; $("jGo").disabled = false;
+    show("sPlayer");
+    $("pWaitBig").textContent = "Salut " + m.name + " !";
+    $("pWaitTxt").textContent = "En attente du lancement…";
+    return handleState(m.snap);
+  }
+  if (!P.joined) return;
+  if (["round", "reveal", "end", "lobby"].includes(m.t)) handleState(m);
+}
+
+function handleState(m) {
+  if (m.t === "lobby") { pane("pWait"); return; }
+  if (m.t === "round") return startPlayerRound(m);
+  if (m.t === "reveal") return playerReveal(m);
+  if (m.t === "end") return playerEnd(m);
+}
+function pane(id) { ["pWait", "pGame", "pEnd"].forEach(x => $(x).style.display = x === id ? "" : "none"); }
+
+async function startPlayerRound(m) {
+  if (P.round && P.round.i === m.i && P.round.t === "round") return;
+  P.round = m; P.answered = null;
+  P.t0 = performance.now() - m.elapsed;
+  P.img = await loadImage(m.photo);
+  pane("pGame");
+  $("pRound").textContent = `Photo ${m.i + 1}/${m.n}`;
+  $("pVerdict").textContent = "";
+  const box = $("pChoices"); box.innerHTML = ""; box.className = "choices";
+  for (const c of m.choices) { const b = el("button", "", c); b.onclick = () => answer(b, c); box.append(b); }
+  cancelAnimationFrame(P.raf);
+  const loop = () => {
+    const ms = performance.now() - P.t0;
+    drawPixel($("pCv"), P.img, colsAt(ms, P.img.naturalWidth));
+    $("pBar").style.width = Math.min(100, ms / DUR * 100) + "%";
+    $("pPts").textContent = P.answered ? "" : ptsAt(ms);
+    if (ms >= DUR && !P.answered) { P.answered = "—"; box.classList.add("locked"); $("pVerdict").textContent = "Temps écoulé !"; $("pPts").textContent = ""; }
+    if (ms < DUR + 2000) P.raf = requestAnimationFrame(loop);
+  };
+  loop();
+}
+function answer(btn, choice) {
+  if (P.answered || !P.round || P.round.t !== "round") return;
+  P.answered = choice;
+  btn.classList.add("picked"); $("pChoices").classList.add("locked");
+  $("pPts").textContent = ""; $("pVerdict").textContent = "Réponse envoyée, suspense…";
+  // envoyée 3 fois par sécurité (l'organisateur ne compte que la première)
+  const msg = { t: "answer", id: P.id, name: P.name, i: P.round.i, choice };
+  P.tx.send(msg); setTimeout(() => P.tx.send(msg), 400); setTimeout(() => P.tx.send(msg), 1200);
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+async function playerReveal(m) {
+  cancelAnimationFrame(P.raf);
+  P.round = m;
+  P.img = await loadImage(m.photo);
+  pane("pGame");
+  drawPixel($("pCv"), P.img, 1e9);
+  $("pRound").textContent = `Photo ${m.i + 1}/${m.n}`;
+  $("pBar").style.width = "100%"; $("pPts").textContent = "";
+  const me = m.results[P.name] || { choice: null, gained: 0, score: 0 };
+  $("pTotal").textContent = me.score + " pts";
+  const box = $("pChoices"); box.innerHTML = ""; box.className = "choices locked";
+  for (const c of m.choices) {
+    const b = el("button", c === m.answer ? "right" : c === me.choice ? "wrong picked" : "", c);
+    box.append(b);
+  }
+  const rank = m.board.findIndex(b => b.name === P.name) + 1;
+  const ok = me.choice === m.answer;
+  $("pVerdict").innerHTML = "";
+  $("pVerdict").append(
+    el("div", "", ok ? `Bravo ! +${me.gained} points` : me.choice ? "Raté !" : "Pas de réponse…"),
+    el("div", "small", rank ? `Tu es ${rank === 1 ? "1er" : rank + "e"} sur ${m.board.length}` : "")
+  );
+  if (navigator.vibrate) navigator.vibrate(ok ? [40, 60, 40] : 200);
+}
+function playerEnd(m) {
+  cancelAnimationFrame(P.raf);
+  pane("pEnd");
+  const rank = m.board.findIndex(b => b.name === P.name) + 1;
+  $("pEndBig").textContent = rank === 1 ? "🏆 Tu as gagné !" : rank ? `Tu finis ${rank}e` : "Classement final";
+  renderBoard($("pBoard"), m.board, P.name, false);
+}
+</script>
+</body>
+</html>
