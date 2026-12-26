@@ -9,7 +9,7 @@
 //  L'ordre des questions et des propositions est mélangé à chaque partie.
 // ============================================================
 window.QUIZ = {
-  duration: 15,     // secondes par question
+  duration: 20,     // secondes par question
   questions: [
     { q: "Dans une battle d'aura, lequel de ces moves n'existe pas ?", photo: "photos/aura.jpg", answer: "Le floss fantôme", decoys: ["Le six seven", "Le griddy six seven", "Le scuba dab"] },
     { q: "Quel est le hit d'Adkin, le boys band français façon K-pop ?", photo: "photos/adkin.jpg", local: "Adkin", answer: "Rococo", decoys: ["Baroque", "Versailles", "Croissant"] },
