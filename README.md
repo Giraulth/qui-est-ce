@@ -1,17 +1,17 @@
-# Qui est-ce ? Le quiz pixellisé
+# Culture du vide : le quiz
 
-Quiz de soirée : une photo de personnalité s'affine petit à petit sur le téléphone de chaque joueur.
-Tout le monde répond en même temps parmi 4 propositions ; plus on trouve vite, plus on marque.
+Quiz de soirée sur les mèmes, la télé-réalité et tout ce qui ne sert à rien.
+Tout le monde répond en même temps sur son téléphone parmi 4 propositions ; plus on répond vite, plus on marque.
 Classement final à la fin.
 
 ## Jouer
 1. L'organisateur ouvre le site sur un ordi ou une télé et clique sur **Ouvrir une salle**.
 2. Les joueurs scannent le QR code (ou entrent le code à 4 lettres) et choisissent un pseudo.
-3. L'organisateur lance la partie et passe d'une photo à l'autre.
+3. L'organisateur lance la partie et passe d'une question à l'autre.
 
 ## Modifier les questions
-Tout se passe dans `questions.js` : photo, bonne réponse, 3 leurres, durée par photo.
-Les photos vont dans `photos/` (portrait 480×640 conseillé).
+Tout se passe dans `questions.js` : question, photo (facultative), bonne réponse, 3 leurres, durée.
+Les photos vont dans `photos/`.
 
 ## Technique
 Site statique (GitHub Pages). La partie en direct passe par Supabase Realtime (canal broadcast + présence),
@@ -20,6 +20,15 @@ sans table : rien n'est enregistré. La clé dans `questions.js` est la clé pub
 ## Crédits photos
 | Photo | Auteur | Licence |
 |---|---|---|
+| photos/kisscam.jpg | mark6mauno, via Wikimedia Commons | CC BY-SA 2.0 |
+| photos/nabilla.jpg | Gilzetbase, via Wikimedia Commons | CC BY-SA 4.0 |
+| photos/adkin, algebre, aura, live-cuisine, marques, muscle, plaque64, presidentielle, quoicoubeh (.jpg) | illustrations originales, faites pour le quiz | – |
+| photos/lucia.jpg | illustration originale, faite pour le quiz | – |
+| photos/wejdene.jpg (recadrée) | Annadeglo, via Wikimedia Commons | CC0 |
+| photos/clem.jpg (réduite) | Mickaël Schauli, via Wikimedia Commons | CC BY-SA 4.0 |
+| photos/hommage.jpg (réduite) | Alexander-design, via Wikimedia Commons | CC0 |
+| photos/arcane.jpg (cosplay de Jinx, recadrée) | Super Festivals, via Wikimedia Commons | CC BY 2.0 |
+| photos/malou.jpg | Maxime Hödl, via Wikimedia Commons | CC BY-SA 4.0 |
 | photos/1.jpg (Zinédine Zidane) | Антон Зайцев, via Wikimedia Commons | CC BY-SA 3.0 |
 | photos/2.jpg (Jean-Luc Mélenchon) | jlm2017.fr, via Wikimedia Commons | CC BY 4.0 |
 | photos/3.jpg (Taylor Swift) | iHeartRadioCA, via Wikimedia Commons | CC BY 3.0 |
@@ -36,4 +45,4 @@ sans table : rien n'est enregistré. La clé dans `questions.js` est la clé pub
 | photos/14.jpg (cosplay de Dark Vador) | Chongkian, via Wikimedia Commons | CC BY-SA 4.0 |
 | photos/15.jpg (cosplay de Jack Sparrow) | Super Festivals, via Wikimedia Commons | CC BY 2.0 |
 
-Photos recadrées et pixellisées pour le jeu.
+Photos redimensionnées pour le jeu. Les photos 1 à 15 viennent de l'ancienne version du quiz.

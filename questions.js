@@ -1,29 +1,33 @@
 // ============================================================
 //  Les questions du quiz
-//  photo   : fichier dans le dossier photos/ (portrait 480x640 conseillé)
+//  q       : la question affichée
+//  photo   : (facultatif) fichier dans le dossier photos/
+//  local   : (facultatif) nom d'une photo que l'organisateur charge depuis son ordi, jamais publiée
+//  last    : (facultatif) 1, 2… = posée à la fin, dans cet ordre
 //  answer  : la bonne réponse
 //  decoys  : les 3 mauvaises propositions
 //  L'ordre des questions et des propositions est mélangé à chaque partie.
 // ============================================================
 window.QUIZ = {
-  duration: 20,     // secondes par photo
-  sharpAt: 15,      // seconde à laquelle la photo devient quasi nette
+  duration: 15,     // secondes par question
   questions: [
-    { photo: "photos/1.jpg", answer: "Zinédine Zidane",     decoys: ["Jason Statham", "Vin Diesel", "Fabien Barthez"] },
-    { photo: "photos/2.jpg", answer: "Jean-Luc Mélenchon",  decoys: ["François Hollande", "Michel Barnier", "François Bayrou"] },
-    { photo: "photos/3.jpg", answer: "Taylor Swift",        decoys: ["Sabrina Carpenter", "Blake Lively", "Gigi Hadid"] },
-    { photo: "photos/4.jpg", answer: "Squeezie",            decoys: ["Cyprien", "Michou", "Amixem"] },
-    { photo: "photos/5.jpg", answer: "Philippe Etchebest",  decoys: ["Thierry Marx", "Cyril Lignac", "Jean-François Piège"] },
-    { photo: "photos/6.jpg", answer: "Teddy Riner",         decoys: ["Omar Sy", "Lilian Thuram", "Marcel Desailly"] },
-    { photo: "photos/7.jpg", answer: "Yann Barthès",        decoys: ["Laurent Delahousse", "Nikos Aliagas", "Thomas Sotto"] },
-    { photo: "photos/8.jpg", answer: "Antoine Dupont",      decoys: ["Romain Ntamack", "Thomas Ramos", "Grégory Alldritt"] },
-    { photo: "photos/9.jpg", answer: "Angèle",              decoys: ["Clara Luciani", "Louane", "Pomme"] },
-    { photo: "photos/10.jpg", answer: "Christian Clavier",  decoys: ["Gérard Jugnot", "Thierry Lhermitte", "Jean Reno"] },
-    { photo: "photos/11.jpg", answer: "Jul",                decoys: ["Naps", "SCH", "Soprano"] },
-    { photo: "photos/12.jpg", answer: "Elon Musk",          decoys: ["Jeff Bezos", "Mark Zuckerberg", "Bill Gates"] },
-    { photo: "photos/13.jpg", answer: "Johnny Hallyday",    decoys: ["Eddy Mitchell", "Michel Sardou", "Jacques Dutronc"] },
-    { photo: "photos/14.jpg", answer: "Dark Vador",         decoys: ["Kylo Ren", "RoboCop", "Le Mandalorien"] },
-    { photo: "photos/15.jpg", answer: "Jack Sparrow",       decoys: ["Barbe Noire", "Capitaine Crochet", "Aragorn"] },
+    { q: "Dans une battle d'aura, lequel de ces moves n'existe pas ?", photo: "photos/aura.jpg", answer: "Le floss fantôme", decoys: ["Le six seven", "Le griddy six seven", "Le scuba dab"] },
+    { q: "Quel est le hit d'Adkin, le boys band français façon K-pop ?", photo: "photos/adkin.jpg", local: "Adkin", answer: "Rococo", decoys: ["Baroque", "Versailles", "Croissant"] },
+    { q: "À quel concert un PDG et sa DRH se sont-ils fait griller par la kiss cam ?", photo: "photos/kisscam.jpg", answer: "Coldplay", decoys: ["Taylor Swift", "Beyoncé", "Ed Sheeran"] },
+    { q: "« Allô, non mais allô quoi ! T'es une fille, t'as pas de… »", photo: "photos/nabilla.jpg", answer: "Shampoing", decoys: ["Mascara", "Sac à main", "Copines"] },
+    { q: "« Énorme et sec », c'est la phrase de qui ?", photo: "photos/muscle.jpg", answer: "Tibo InShape", decoys: ["Jean-Claude Van Damme", "Booba", "Teddy Riner"] },
+    { q: "Quel prénom a lancé la carrière de Wejdene ?", photo: "photos/wejdene.jpg", answer: "Anissa", decoys: ["Sabrina", "Inès", "Jessica"] },
+    { q: "Qui est cette personne, qui a inventé la « congolexicomatisation » ?", photo: "photos/malou.jpg", answer: "Eddy Malou", decoys: ["Koffi Olomidé", "Fally Ipupa", "Eddy Kenzo"] },
+    { q: "Qui a gagné la backyard organisée par Clem Qui Court ?", photo: "photos/clem.jpg", answer: "Théo Detienne", decoys: ["Tibo InShape", "Blandine L'Hirondel", "Mathieu Blanchard"] },
+    { q: "Lequel ne s'est jamais déclaré candidat à la présidentielle de 2027 ?", photo: "photos/presidentielle.jpg", answer: "Zinédine Zidane", decoys: ["Teddy Riner", "Sylvain Durif", "Francis Lalanne"] },
+    { q: "Un ado te répond « quoicoubeh ». Qu'est-ce que tu viens de dire ?", photo: "photos/quoicoubeh.jpg", answer: "Quoi ?", decoys: ["Hein ?", "Comment ?", "Pardon ?"] },
+    { q: "Dans le mème GTA 6 « Lucia will appreciate this », que doit faire Jason ?", photo: "photos/lucia.jpg", answer: "Des tâches domestiques", decoys: ["Un braquage", "Un tatouage à son nom", "Une demande en mariage"] },
+    { q: "Sur quelle lettre du clavier doit-on appuyer pour rendre hommage à quelqu'un ?", photo: "photos/hommage.jpg", answer: "F", decoys: ["R", "H", "X"] },
+    { q: "Que va-t-il se passer dans ce live culte de Domingo ?", photo: "photos/live-cuisine.jpg", local: "Live de Domingo", answer: "Jiraya perd son bonnet", decoys: ["Jiraya se coupe un doigt", "Domingo met le feu à la cuisine", "La caméra tombe dans la casserole"] },
+    { q: "Laquelle de ces marques lancées avec des youtubeurs n'existe pas ?", photo: "photos/marques.jpg", answer: "Wesh Cola", decoys: ["Pop's", "Ciao Energy", "Plesh"] },
+    { q: "Quel personnage n'apparaît pas dans la série Arcane ?", photo: "photos/arcane.jpg", last: 1, answer: "Garen", decoys: ["Jinx", "Vi", "Ekko"] },
+    { q: "Quel département porte le numéro 64 ?", photo: "photos/plaque64.jpg", last: 2, answer: "Pyrénées-Atlantiques", decoys: ["Hautes-Pyrénées", "Pyrénées-Orientales", "Landes"] },
+    { q: "Combien vaut 1 + 1/2 + 1/4 + 1/8 + … si on continue à l'infini ?", photo: "photos/algebre.jpg", last: 3, answer: "2", decoys: ["L'infini", "2,5", "1,5"] },
   ],
 };
 

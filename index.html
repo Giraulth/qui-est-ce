@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Qui est-ce ? Le quiz pixellisé</title>
+<title>Culture du vide : le quiz</title>
 <script src="questions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -49,7 +49,9 @@
   .rowsb { display: flex; justify-content: space-between; align-items: center; }
   .hud { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); margin-bottom: 8px; }
   .pts { font-size: 2rem; font-weight: bold; color: var(--gold); font-variant-numeric: tabular-nums; }
-  canvas.pix { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 14px; image-rendering: pixelated; background: #000; }
+  img.pic { display: block; width: 100%; max-height: 42vh; object-fit: contain; border-radius: 14px; background: #000; }
+  .question { font-size: clamp(1.25rem, 5.5vw, 1.7rem); font-weight: bold; text-align: center; line-height: 1.25; margin: 6px 0 14px; }
+  .question.solo { padding: 34px 10px; background: var(--panel2); border-radius: 14px; }
   .bar { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin: 10px 0 12px; }
   .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--good), var(--gold), var(--bad)); }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -79,8 +81,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Qui est-ce ?</h1>
-  <p class="tag">La photo s'affine. Plus tu trouves vite, plus tu marques.</p>
+  <h1>Culture du vide</h1>
+  <p class="tag">Le quiz des savoirs inutiles. Plus tu réponds vite, plus tu marques.</p>
 
   <!-- ============ ACCUEIL ============ -->
   <div class="screen on" id="sHome">
@@ -107,9 +109,15 @@
       <p class="small" style="text-align:center">ou ouvre <b id="siteUrl"></b> et entre le code :</p>
       <div class="code" id="code">····</div>
     </div>
+    <div class="card" id="localCard" style="display:none">
+      <h2>Photos à charger depuis cet ordi</h2>
+      <p class="small">Elles s'affichent seulement sur cet écran, rien n'est envoyé en ligne. Sans photo, la question s'affiche quand même.</p>
+      <div class="stack" id="localList"></div>
+    </div>
     <div class="card" id="hRoundCard" style="display:none">
       <div class="hud"><span id="hRoundLbl"></span><span class="pts" id="hTime"></span></div>
-      <canvas class="pix" id="hCv"></canvas>
+      <div class="question" id="hQ"></div>
+      <img class="pic" id="hImg" alt="">
       <div class="big" id="hAnswer"></div>
     </div>
     <div class="card">
@@ -132,7 +140,8 @@
     </div>
     <div id="pGame" style="display:none">
       <div class="hud"><span id="pRound"></span><span class="pts" id="pPts"></span><span id="pTotal"></span></div>
-      <canvas class="pix" id="pCv"></canvas>
+      <div class="question" id="pQ"></div>
+      <img class="pic" id="pImg" alt="">
       <div class="bar"><div id="pBar"></div></div>
       <div class="choices" id="pChoices"></div>
       <div class="verdict" id="pVerdict"></div>
@@ -147,34 +156,44 @@
 <script>
 const $ = id => document.getElementById(id);
 const Q = window.QUIZ;
-const DUR = Q.duration * 1000, SHARP = Q.sharpAt * 1000;
+const DUR = Q.duration * 1000;
 const MAX_PTS = 1000, MIN_PTS = 100;
 function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); }
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function shuffle(a) { return a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/* ================= Photos et pixellisation ================= */
+/* ================= Question et photo ================= */
+// une photo absente ou introuvable ne bloque jamais la partie : la question s'affiche seule
 const images = {};
 function loadImage(src) {
-  if (!images[src]) images[src] = new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  if (!src) return Promise.resolve(false);
+  if (!images[src]) images[src] = new Promise(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => { delete images[src]; ok(false); }; i.src = src; });
   return images[src];
 }
-const small = document.createElement("canvas"), sg = small.getContext("2d");
-function drawPixel(cv, img, cols) {
-  const g = cv.getContext("2d");
-  const W = img.naturalWidth, H = img.naturalHeight;
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  if (cols >= W) { g.imageSmoothingEnabled = true; g.drawImage(img, 0, 0); return; }
-  const rows = Math.max(1, Math.round(cols * H / W));
-  small.width = cols; small.height = rows;
-  sg.imageSmoothingEnabled = true; sg.drawImage(img, 0, 0, cols, rows);
-  g.imageSmoothingEnabled = false; g.drawImage(small, 0, 0, W, H);
+// photos privées : choisies par l'organisateur, elles restent dans la mémoire de sa page
+const localPhotos = {};
+function renderLocalInputs() {
+  const need = Q.questions.filter(q => q.local);
+  $("localCard").style.display = need.length ? "" : "none";
+  for (const q of need) {
+    const row = el("label", "small", q.local + " : "), inp = el("input"), ok = el("span", "", "");
+    inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      if (!inp.files[0]) return;
+      const url = URL.createObjectURL(inp.files[0]);
+      if (await loadImage(url)) { localPhotos[q.local] = url; ok.textContent = " ✅"; } else ok.textContent = " ❌ image illisible";
+    };
+    row.append(inp, ok); $("localList").append(row);
+  }
 }
-// même schéma que les GIF : 5 pixels de large au départ, quasi net (120) à sharpAt, puis tenu
-function colsAt(ms, W) {
-  const end = Math.min(120, W), p = Math.min(1, Math.max(0, ms / SHARP));
-  return Math.round(5 * Math.pow(end / 5, Math.pow(p, 1.2)));
+async function showQuestion(prefix, r) {
+  const src = localPhotos[r.local] || r.photo;
+  const found = await loadImage(src), q = $(prefix + "Q"), img = $(prefix + "Img");
+  q.textContent = r.q; q.classList.toggle("solo", !found);
+  if (found) img.src = src;
+  if (r.onScreen) q.append(el("div", "small", "📺 Regarde la photo sur le grand écran"));
+  img.style.display = found ? "" : "none";
 }
 const ptsAt = ms => Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * Math.min(1, ms / DUR));
 
@@ -204,7 +223,7 @@ const H = { tx: null, code: "", players: new Map(), online: new Set(), rounds: [
 $("hGo").onclick = async () => {
   if (!libsOk()) return $("hErr").textContent = "Pas de connexion internet.";
   $("hGo").disabled = true; $("hErr").textContent = "Ouverture de la salle…";
-  H.rounds = shuffle(Q.questions).map(q => ({ ...q, choices: shuffle([q.answer, ...q.decoys]) }));
+  H.rounds = shuffle(Q.questions).sort((a, b) => (a.last || 0) - (b.last || 0)).map(q => ({ ...q, choices: shuffle([q.answer, ...q.decoys]) }));
   H.rounds.forEach(r => loadImage(r.photo));
   const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   H.code = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
@@ -213,6 +232,7 @@ $("hGo").onclick = async () => {
   } catch (e) { $("hGo").disabled = false; return $("hErr").textContent = "Connexion impossible (" + e.message + "). Réessaie."; }
   $("hErr").textContent = "";
   show("sHost");
+  renderLocalInputs();
   $("code").textContent = H.code;
   const base = location.href.split("#")[0];
   $("siteUrl").textContent = base.replace(/^https?:\/\//, "").replace(/index\.html$/, "");
@@ -229,7 +249,7 @@ function onPresence(state) {
 }
 
 function snapshot() {
-  if (H.state === "round") { const r = H.rounds[H.i]; return { t: "round", i: H.i, n: H.rounds.length, photo: r.photo, choices: r.choices, elapsed: performance.now() - H.t0 }; }
+  if (H.state === "round") { const r = H.rounds[H.i]; return { t: "round", i: H.i, n: H.rounds.length, q: r.q, photo: r.photo, onScreen: !!localPhotos[r.local], choices: r.choices, elapsed: performance.now() - H.t0 }; }
   if (H.state === "reveal") return revealMsg();
   if (H.state === "end") return { t: "end", board: ranking() };
   return { t: "lobby" };
@@ -264,7 +284,10 @@ function onPlayerMsg(m) {
 }
 
 $("hNext").onclick = () => {
-  if (H.state === "lobby") startRound();
+  if (H.state === "lobby") {
+    $("localCard").style.display = "none";
+    startRound();
+  }
   else if (H.state === "round") endRound();
   else if (H.state === "reveal") H.i >= H.rounds.length - 1 ? endGame() : startRound();
 };
@@ -273,19 +296,18 @@ async function startRound() {
   H.i++; H.state = "round";
   for (const p of H.players.values()) { p.answer = null; p.last = 0; }
   const r = H.rounds[H.i];
-  const img = await loadImage(r.photo);
+  await showQuestion("h", r);
   H.t0 = performance.now();
   H.tx.send(snapshot());
   $("lobbyCard").style.display = "none"; $("hBoardCard").style.display = "none"; $("hRoundCard").style.display = "";
-  $("hRoundLbl").textContent = `Photo ${H.i + 1}/${H.rounds.length}`;
+  $("hRoundLbl").textContent = `Question ${H.i + 1}/${H.rounds.length}`;
   $("hAnswer").textContent = "";
-  $("hNext").textContent = "Arrêter la photo";
+  $("hNext").textContent = "Arrêter la question";
   renderHostPlayers();
   cancelAnimationFrame(H.raf);
   const loop = () => {
     if (H.state !== "round") return;
     const ms = performance.now() - H.t0;
-    drawPixel($("hCv"), img, colsAt(ms, img.naturalWidth));
     $("hTime").textContent = Math.max(0, Math.ceil((DUR - ms) / 1000)) + " s";
     if (ms > DUR + 700) return endRound(); // petite marge pour les réponses de dernière seconde
     H.raf = requestAnimationFrame(loop);
@@ -299,7 +321,7 @@ function ranking() {
 function revealMsg() {
   const r = H.rounds[H.i], results = {};
   for (const [name, p] of H.players) results[name] = { choice: p.answer ? p.answer.choice : null, gained: p.last, score: p.score };
-  return { t: "reveal", i: H.i, n: H.rounds.length, photo: r.photo, choices: r.choices, answer: r.answer, results, board: ranking() };
+  return { t: "reveal", i: H.i, n: H.rounds.length, q: r.q, photo: r.photo, onScreen: !!localPhotos[r.local], choices: r.choices, answer: r.answer, results, board: ranking() };
 }
 
 async function endRound() {
@@ -309,11 +331,10 @@ async function endRound() {
   for (const p of H.players.values()) { p.last = p.answer ? p.answer.pts : 0; p.score += p.last; }
   H.tx.send(revealMsg());
   const r = H.rounds[H.i];
-  drawPixel($("hCv"), await loadImage(r.photo), 1e9);
   $("hAnswer").textContent = r.answer; $("hTime").textContent = "";
   renderBoard($("hBoard"), ranking(), null, true);
   $("hBoardTitle").textContent = "Classement provisoire"; $("hBoardCard").style.display = "";
-  $("hNext").textContent = H.i >= H.rounds.length - 1 ? "Voir le classement final" : "Photo suivante";
+  $("hNext").textContent = H.i >= H.rounds.length - 1 ? "Voir le classement final" : "Question suivante";
   renderHostPlayers();
 }
 
@@ -349,11 +370,13 @@ function renderBoard(ol, board, me, withDelta) {
 }
 
 /* ================= JOUEUR ================= */
-const P = { tx: null, id: "", name: "", code: "", round: null, img: null, t0: 0, raf: 0, answered: null, lastHost: 0, joined: false };
+const P = { tx: null, id: "", name: "", code: "", round: null, t0: 0, raf: 0, answered: null, lastHost: 0, joined: false };
 P.id = sessionStorage.getItem("qec-id") || Math.random().toString(36).slice(2);
 sessionStorage.setItem("qec-id", P.id);
 
 if (location.hash.length > 1) $("jCode").value = location.hash.slice(1).toUpperCase().slice(0, 4);
+// nouveau QR code ouvert dans le même onglet : on repart d'une page neuve
+window.addEventListener("hashchange", () => { if (!H.tx) location.reload(); });
 $("jName").value = localStorage.getItem("qec-name") || "";
 $("jGo").onclick = join;
 [$("jName"), $("jCode")].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") join(); }));
@@ -369,7 +392,11 @@ async function join() {
   $("jErr").textContent = "Connexion…"; $("jGo").disabled = true;
   Q.questions.forEach(q => loadImage(q.photo)); // précharge les photos
   try {
+    // code différent du précédent : on quitte l'ancienne salle avant d'en rejoindre une autre
+    if (P.tx && P.txCode !== code) { P.tx = null; if (sb) await sb.removeAllChannels(); }
+    P.refused = false;
     P.tx = P.tx || await realtime(code, "p-" + P.id, { role: "player", name }, onHostMsg, null);
+    P.txCode = code;
   } catch (e) { $("jGo").disabled = false; return $("jErr").textContent = "Connexion impossible, réessaie."; }
   P.joined = false;
   for (let k = 0; k < 6 && !P.joined && !P.refused; k++) { P.tx.send({ t: "hello", id: P.id, name }); await sleep(1500); }
@@ -405,16 +432,15 @@ async function startPlayerRound(m) {
   if (P.round && P.round.i === m.i && P.round.t === "round") return;
   P.round = m; P.answered = null;
   P.t0 = performance.now() - m.elapsed;
-  P.img = await loadImage(m.photo);
+  await showQuestion("p", m);
   pane("pGame");
-  $("pRound").textContent = `Photo ${m.i + 1}/${m.n}`;
+  $("pRound").textContent = `Question ${m.i + 1}/${m.n}`;
   $("pVerdict").textContent = "";
   const box = $("pChoices"); box.innerHTML = ""; box.className = "choices";
   for (const c of m.choices) { const b = el("button", "", c); b.onclick = () => answer(b, c); box.append(b); }
   cancelAnimationFrame(P.raf);
   const loop = () => {
     const ms = performance.now() - P.t0;
-    drawPixel($("pCv"), P.img, colsAt(ms, P.img.naturalWidth));
     $("pBar").style.width = Math.min(100, ms / DUR * 100) + "%";
     $("pPts").textContent = P.answered ? "" : ptsAt(ms);
     if (ms >= DUR && !P.answered) { P.answered = "—"; box.classList.add("locked"); $("pVerdict").textContent = "Temps écoulé !"; $("pPts").textContent = ""; }
@@ -435,10 +461,9 @@ function answer(btn, choice) {
 async function playerReveal(m) {
   cancelAnimationFrame(P.raf);
   P.round = m;
-  P.img = await loadImage(m.photo);
+  await showQuestion("p", m);
   pane("pGame");
-  drawPixel($("pCv"), P.img, 1e9);
-  $("pRound").textContent = `Photo ${m.i + 1}/${m.n}`;
+  $("pRound").textContent = `Question ${m.i + 1}/${m.n}`;
   $("pBar").style.width = "100%"; $("pPts").textContent = "";
   const me = m.results[P.name] || { choice: null, gained: 0, score: 0 };
   $("pTotal").textContent = me.score + " pts";
