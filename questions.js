@@ -25,6 +25,7 @@ window.QUIZ = {
     { q: "Sur quelle lettre du clavier doit-on appuyer pour rendre hommage à quelqu'un ?", photo: "photos/hommage.jpg", answer: "F", decoys: ["R", "H", "X"] },
     { q: "Que va-t-il se passer dans ce live culte de Domingo ?", photo: "photos/live-cuisine.jpg", local: "Live de Domingo", answer: "Jiraya perd son bonnet", decoys: ["Jiraya se coupe un doigt", "Domingo met le feu à la cuisine", "La caméra tombe dans la casserole"] },
     { q: "Laquelle de ces marques lancées avec des youtubeurs n'existe pas ?", photo: "photos/marques.jpg", answer: "Wesh Cola", decoys: ["Pop's", "Ciao Energy", "Plesh"] },
+    { q: "Quel candidat n'existe pas dans L'île de la Skibidi Tentafruit ?", photo: "photos/tentafruit.jpg", answer: "Brocolito", decoys: ["Citronello", "Pastéquo", "Marronito"] },
     { q: "Quel personnage n'apparaît pas dans la série Arcane ?", photo: "photos/arcane.jpg", last: 1, answer: "Garen", decoys: ["Jinx", "Vi", "Ekko"] },
     { q: "Quel département porte le numéro 64 ?", photo: "photos/plaque64.jpg", last: 2, answer: "Pyrénées-Atlantiques", decoys: ["Hautes-Pyrénées", "Pyrénées-Orientales", "Landes"] },
     { q: "Combien vaut 1 + 1/2 + 1/4 + 1/8 + … si on continue à l'infini ?", photo: "photos/algebre.jpg", last: 3, answer: "2", decoys: ["L'infini", "2,5", "1,5"] },
