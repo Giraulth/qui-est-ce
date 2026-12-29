@@ -255,7 +255,9 @@ async function showQuestion(prefix, r) {
 const ptsAt = ms => Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * Math.min(1, ms / DUR));
 
 /* ================= Transport temps réel (Supabase Realtime) =================
-   Un canal par partie. L'organisateur envoie "h2p", les joueurs "p2h".     */
+   Canal "quiz-CODE" : de l'organisateur vers tous les téléphones, et présence.
+   Canal "quiz-CODE-in" : des téléphones vers l'organisateur, seul à l'écouter.
+   Un message de joueur n'est donc pas recopié chez tous les autres.          */
 let sb = null;
 function realtime(code, presenceKey, presenceData, onMsg, onPresence) {
   if (window.MOCK_TRANSPORT) return window.MOCK_TRANSPORT(code, presenceKey, presenceData, onMsg, onPresence);
@@ -270,6 +272,21 @@ function realtime(code, presenceKey, presenceData, onMsg, onPresence) {
       else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT") && !done) { done = true; ko(new Error(status)); }
     });
   });
+}
+// côté organisateur : reçoit les messages des téléphones
+function openInbox(code, onMsg) {
+  if (window.MOCK_TRANSPORT) return Promise.resolve();
+  const ch = sb.channel("quiz-" + code + "-in");
+  ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload));
+  return new Promise((ok, ko) => ch.subscribe(st => { if (st === "SUBSCRIBED") ok(); else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") ko(new Error(st)); }));
+}
+// côté joueur : écrit à l'organisateur sans s'abonner, et réessaie si l'envoi échoue
+async function toHost(msg, tries = 1) {
+  if (window.MOCK_TRANSPORT) return P.tx.send(msg);
+  for (let k = 0; k < tries; k++) {
+    try { const r = await P.up.httpSend("msg", msg, { timeout: 4000 }); if (r && r.success) return; } catch (e) {}
+    await sleep(400);
+  }
 }
 function libsOk() { return window.MOCK_TRANSPORT || (window.supabase && window.supabase.createClient); }
 
@@ -286,6 +303,7 @@ $("hGo").onclick = async () => {
   H.code = Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join("");
   try {
     H.tx = await realtime(H.code, "host", { role: "host" }, onPlayerMsg, onPresence);
+    await openInbox(H.code, onPlayerMsg);
   } catch (e) { $("hGo").disabled = false; return $("hErr").textContent = "Connexion impossible (" + e.message + "). Réessaie."; }
   $("hErr").textContent = "";
   show("sHost");
@@ -296,7 +314,7 @@ $("hGo").onclick = async () => {
   try { const qr = qrcode(0, "M"); qr.addData(base + "#" + H.code); qr.make(); $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 }); } catch (e) {}
   renderHostPlayers();
   // signal régulier : les joueurs savent que la salle est vivante
-  setInterval(() => H.tx.send({ t: "ping", state: H.state }), 5000);
+  setInterval(() => H.tx.send({ t: "ping", state: H.state, i: H.i, got: H.state === "round" ? [...H.players].filter(([, p]) => p.answer).map(([n]) => n) : null }), 5000);
 };
 
 // la liste de présence arrive avec retard : un joueur qui vient de donner signe de vie compte aussi
@@ -464,13 +482,14 @@ async function join() {
     if (P.tx && P.txCode !== code) { P.tx = null; if (sb) await sb.removeAllChannels(); }
     P.refused = false;
     P.tx = P.tx || await realtime(code, "p-" + P.id, { role: "player", name }, onHostMsg, null);
+    if (P.txCode !== code && !window.MOCK_TRANSPORT) P.up = sb.channel("quiz-" + code + "-in");
     P.txCode = code;
   } catch (e) { $("jGo").disabled = false; return $("jErr").textContent = "Connexion impossible, réessaie."; }
   P.joined = false;
-  for (let k = 0; k < 6 && !P.joined && !P.refused; k++) { P.tx.send({ t: "hello", id: P.id, name }); await sleep(1500); }
+  for (let k = 0; k < 6 && !P.joined && !P.refused; k++) { toHost({ t: "hello", id: P.id, name }); await sleep(1500); }
   if (!P.joined && !P.refused) { $("jGo").disabled = false; $("jErr").textContent = "Partie introuvable : vérifie le code."; }
 }
-setInterval(() => { if (P.joined) P.tx.send({ t: "alive", id: P.id, name: P.name }); }, 5000);
+setInterval(() => { if (P.joined) toHost({ t: "alive", id: P.id, name: P.name }); }, 5000);
 
 function onHostMsg(m) {
   if (!m || typeof m !== "object") return;
@@ -485,6 +504,8 @@ function onHostMsg(m) {
     return handleState(m.snap);
   }
   if (!P.joined) return;
+  // l'organisateur liste les réponses reçues : si la mienne manque, je la renvoie
+  if (m.t === "ping" && m.got && P.msg && P.msg.i === m.i && !m.got.includes(P.name)) toHost(P.msg, 2);
   if (["round", "reveal", "end", "lobby"].includes(m.t)) handleState(m);
 }
 
@@ -521,9 +542,8 @@ function answer(btn, choice) {
   P.answered = choice;
   btn.classList.add("picked"); $("pChoices").classList.add("locked");
   $("pPts").textContent = ""; $("pVerdict").textContent = "Réponse envoyée, suspense…";
-  // envoyée 3 fois par sécurité (l'organisateur ne compte que la première)
-  const msg = { t: "answer", id: P.id, name: P.name, i: P.round.i, choice };
-  P.tx.send(msg); setTimeout(() => P.tx.send(msg), 400); setTimeout(() => P.tx.send(msg), 1200);
+  P.msg = { t: "answer", id: P.id, name: P.name, i: P.round.i, choice };
+  toHost(P.msg, 4);
   if (navigator.vibrate) navigator.vibrate(30);
 }
 async function playerReveal(m) {
