@@ -2,7 +2,7 @@
 
 Quiz de soirée sur les mèmes, la télé-réalité et tout ce qui ne sert à rien.
 Tout le monde répond en même temps sur son téléphone parmi 4 propositions ; plus on répond vite, plus on marque.
-Classement final à la fin.
+Classement final à la fin, avec une note sur 20 pour chacun.
 
 ## Jouer
 1. L'organisateur ouvre le site sur un ordi ou une télé et clique sur **Ouvrir une salle**.

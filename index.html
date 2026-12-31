@@ -79,6 +79,12 @@
   ol.board .s { color: var(--gold); font-weight: bold; font-variant-numeric: tabular-nums; }
   ol.board .d { color: var(--good); font-size: .85rem; margin-left: 6px; }
 
+  /* bulletin de fin de partie : note sur 20 */
+  ol.board .n .mot { display: block; color: var(--muted); font-size: .85rem; }
+  ol.board .fin { text-align: right; line-height: 1.2; }
+  ol.board .note { display: block; color: var(--gold); font-weight: bold; font-size: 1.35rem; white-space: nowrap; }
+  ol.board .fin .small { white-space: nowrap; }
+
   /* ---------- mode kikoo ---------- */
   body { font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", cursive; background: linear-gradient(125deg, #ff3fa4, #8a3ffc 28%, #1fa2ff 52%, #12c48b 76%, #ffb52e) fixed; }
   body::before { content: ""; position: fixed; inset: 0; z-index: -2; background-image: radial-gradient(#ffffff3d 14%, transparent 15%); background-size: 34px 34px; }
@@ -329,7 +335,7 @@ function onPresence(state) {
 function snapshot() {
   if (H.state === "round") { const r = H.rounds[H.i]; return { t: "round", i: H.i, n: H.rounds.length, q: r.q, photo: r.photo, onScreen: !!localPhotos[r.local], choices: r.choices, elapsed: performance.now() - H.t0 }; }
   if (H.state === "reveal") return revealMsg();
-  if (H.state === "end") return { t: "end", board: ranking() };
+  if (H.state === "end") return { t: "end", board: finalBoard() };
   return { t: "lobby" };
 }
 
@@ -342,7 +348,7 @@ function onPlayerMsg(m) {
     if (p && p.id !== id && H.online.has(name) && p.seen && Date.now() - p.seen < 15000) return H.tx.send({ t: "refused", id, why: "Ce pseudo est déjà pris." });
     if (!p) {
       if (H.state === "end") return H.tx.send({ t: "refused", id, why: "La partie est terminée." });
-      p = { score: 0, answer: null, last: 0, streak: 0, bonus: 0 }; H.players.set(name, p);
+      p = { score: 0, answer: null, last: 0, streak: 0, bonus: 0, good: 0 }; H.players.set(name, p);
     }
     p.id = id; p.seen = Date.now();
     H.tx.send({ t: "welcome", id, name, score: p.score, snap: snapshot() });
@@ -397,6 +403,10 @@ async function startRound() {
 function ranking() {
   return [...H.players.entries()].map(([name, p]) => ({ name, score: p.score, last: p.last, streak: p.streak })).sort((a, b) => b.score - a.score);
 }
+// classement final : les points, plus la note sur 20 (bonnes réponses, arrondie au demi-point)
+function finalBoard() {
+  return ranking().map(b => ({ ...b, note: Math.round(H.players.get(b.name).good / H.rounds.length * 40) / 2 }));
+}
 function revealMsg() {
   const r = H.rounds[H.i], results = {};
   for (const [name, p] of H.players) results[name] = { choice: p.answer ? p.answer.choice : null, gained: p.last, bonus: p.bonus, streak: p.streak, score: p.score };
@@ -409,6 +419,7 @@ async function endRound() {
   clearTimeout(H.timer); cancelAnimationFrame(H.raf);
   for (const p of H.players.values()) {
     const ok = !!(p.answer && p.answer.ok);
+    if (ok) p.good++;
     p.streak = ok ? p.streak + 1 : 0;
     p.bonus = streakBonus(p.streak);
     p.last = ok ? p.answer.pts + p.bonus : 0;
@@ -425,10 +436,11 @@ async function endRound() {
 
 function endGame() {
   H.state = "end";
-  H.tx.send({ t: "end", board: ranking() });
+  const board = finalBoard();
+  H.tx.send({ t: "end", board });
   $("hRoundCard").style.display = "none";
-  $("hBoardTitle").textContent = "🏆 Classement final";
-  renderBoard($("hBoard"), ranking(), null, false);
+  $("hBoardTitle").textContent = "🏆 Classement final et notes";
+  renderBoard($("hBoard"), board, null, false);
   $("hNext").textContent = "Partie terminée"; $("hNext").disabled = true;
   boum(["🏆", "🎉", "🥂", "🗿", "🔥"], 40);
 }
@@ -445,10 +457,18 @@ function renderHostPlayers() {
   else if (H.state !== "end") $("hNext").disabled = false;
 }
 
+const MOTS = [[20, "Le goat absolu 🐐"], [16, "Masterclass 🔥"], [12, "Aura positive ✨"], [10, "La moyenne, sans plus 🗿"], [6, "Skill issue 🤡"], [0, "Va toucher de l'herbe 🌱"]];
 function renderBoard(ol, board, me, withDelta) {
   ol.innerHTML = "";
   for (const b of board) {
     const li = el("li", b.name === me ? "me" : "");
+    if (b.note != null) { // fin de partie
+      const n = el("span", "n", b.name), fin = el("span", "fin");
+      n.append(el("span", "mot", MOTS.find(([min]) => b.note >= min)[1]));
+      fin.append(el("span", "note", String(b.note).replace(".", ",") + "/20"), el("span", "small", b.score + " pts"));
+      li.append(n, fin); ol.append(li);
+      continue;
+    }
     li.append(el("span", "n", b.name + (withDelta && b.streak >= 2 ? ` 🔥${b.streak}` : "")), el("span", "s", b.score + " pts"));
     if (withDelta && b.last) li.append(el("span", "d", "+" + b.last));
     ol.append(li);
@@ -575,6 +595,8 @@ function playerEnd(m) {
   pane("pEnd");
   const rank = m.board.findIndex(b => b.name === P.name) + 1;
   $("pEndBig").textContent = rank === 1 ? "🏆 Tu as gagné !" : rank ? `Tu finis ${rank}e` : "Classement final";
+  const mine = m.board[rank - 1];
+  if (mine && mine.note != null) $("pEndBig").append(el("div", "", `Ta note : ${String(mine.note).replace(".", ",")}/20`));
   renderBoard($("pBoard"), m.board, P.name, false);
   boum(rank === 1 ? ["🏆", "👑", "🎉"] : ["🎉", "🥂", "🗿"], 28);
 }
