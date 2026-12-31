@@ -22,6 +22,7 @@ window.QUIZ = {
     { q: "Lequel ne s'est jamais déclaré candidat à la présidentielle de 2027 ?", photo: "photos/presidentielle.jpg", answer: "Zinédine Zidane", decoys: ["Teddy Riner", "Sylvain Durif", "Francis Lalanne"] },
     { q: "Un ado te répond « quoicoubeh ». Qu'est-ce que tu viens de dire ?", photo: "photos/quoicoubeh.jpg", answer: "Quoi ?", decoys: ["Hein ?", "Comment ?", "Pardon ?"] },
     { q: "Un ado te dit « t'as tout whippin ». Ça veut dire quoi ?", photo: "photos/whippin.jpg", answer: "T'as tout mélangé", decoys: ["T'as tout déchiré", "T'as tout dépensé", "T'as tout mangé"] },
+    { q: "« In this town, everybody goes out partying except me… » Qu'est-ce qu'on entend ensuite ?", answer: "Huss, huss, huss", decoys: ["Six seven, six seven", "Bing bong", "Skibidi dop dop"] },
     { q: "Dans le mème GTA 6 « Lucia will appreciate this », que doit faire Jason ?", photo: "photos/lucia.jpg", answer: "Des tâches domestiques", decoys: ["Un braquage", "Un tatouage à son nom", "Une demande en mariage"] },
     { q: "Sur quelle lettre du clavier doit-on appuyer pour rendre hommage à quelqu'un ?", photo: "photos/hommage.jpg", answer: "F", decoys: ["R", "H", "X"] },
     { q: "Que va-t-il se passer dans ce live culte de Domingo ?", photo: "photos/live-cuisine.jpg", local: "Live de Domingo", answer: "Jiraya perd son bonnet", decoys: ["Jiraya se coupe un doigt", "Domingo met le feu à la cuisine", "La caméra tombe dans la casserole"] },
