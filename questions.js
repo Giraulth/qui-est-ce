@@ -15,7 +15,6 @@ window.QUIZ = {
     { q: "Quel est le hit d'Adkin, le boys band français façon K-pop ?", photo: "photos/adkin.jpg", local: "Adkin", answer: "Rococo", decoys: ["Baroque", "Versailles", "Croissant"] },
     { q: "À quel concert un PDG et sa DRH se sont-ils fait griller par la kiss cam ?", photo: "photos/kisscam.jpg", answer: "Coldplay", decoys: ["Taylor Swift", "Beyoncé", "Ed Sheeran"] },
     { q: "« Allô, non mais allô quoi ! T'es une fille, t'as pas de… »", photo: "photos/nabilla.jpg", answer: "Shampoing", decoys: ["Mascara", "Sac à main", "Copines"] },
-    { q: "« Énorme et sec », c'est la phrase de qui ?", photo: "photos/muscle.jpg", answer: "Tibo InShape", decoys: ["Jean-Claude Van Damme", "Booba", "Teddy Riner"] },
     { q: "Quel prénom a lancé la carrière de Wejdene ?", photo: "photos/wejdene.jpg", answer: "Anissa", decoys: ["Sabrina", "Inès", "Jessica"] },
     { q: "Qui est cette personne, qui a inventé la « congolexicomatisation » ?", photo: "photos/malou.jpg", answer: "Eddy Malou", decoys: ["Koffi Olomidé", "Fally Ipupa", "Eddy Kenzo"] },
     { q: "Qui a gagné la backyard organisée par Clem Qui Court ?", photo: "photos/clem.jpg", answer: "Théo Detienne", decoys: ["Tibo InShape", "Blandine L'Hirondel", "Mathieu Blanchard"] },
