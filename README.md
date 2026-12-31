@@ -22,7 +22,7 @@ sans table : rien n'est enregistré. La clé dans `questions.js` est la clé pub
 |---|---|---|
 | photos/kisscam.jpg | mark6mauno, via Wikimedia Commons | CC BY-SA 2.0 |
 | photos/nabilla.jpg | Gilzetbase, via Wikimedia Commons | CC BY-SA 4.0 |
-| photos/adkin, algebre, aura, crousty, in-this-town, live-cuisine, marques, muscle, plaque64, presidentielle, quoicoubeh, tentafruit, whippin (.jpg) | illustrations originales, faites pour le quiz | – |
+| photos/adkin, algebre, aura, crousty, in-this-town, live-cuisine, marques, muscle, plaque64, presidentielle, quoicoubeh, strava-hugo, tentafruit, whippin (.jpg) | illustrations originales, faites pour le quiz | – |
 | photos/lucia.jpg | illustration originale, faite pour le quiz | – |
 | photos/wejdene.jpg (recadrée) | Annadeglo, via Wikimedia Commons | CC0 |
 | photos/clem.jpg (réduite) | Mickaël Schauli, via Wikimedia Commons | CC BY-SA 4.0 |
