@@ -30,7 +30,7 @@ window.QUIZ = {
     { q: "Quel candidat n'existe pas dans L'île de la Skibidi Tentafruit ?", photo: "photos/tentafruit.jpg", answer: "Brocolito", decoys: ["Citronello", "Pastéquo", "Marronito"] },
     { q: "Quel personnage n'apparaît pas dans la série Arcane ?", photo: "photos/arcane.jpg", last: 1, answer: "Garen", decoys: ["Jinx", "Vi", "Ekko"] },
     { q: "Quel département porte le numéro 64 ?", photo: "photos/plaque64.jpg", last: 2, answer: "Pyrénées-Atlantiques", decoys: ["Hautes-Pyrénées", "Pyrénées-Orientales", "Landes"] },
-    { q: "En 2026, Hugo a parcouru 1 900 km à pied sur Strava. Ça représente quel trajet ?", photo: "photos/strava-hugo.jpg", last: 3, answer: "Rennes – Varsovie", decoys: ["Rennes – Barcelone", "Rennes – Berlin", "Rennes – Rome"] },
+    { q: "En 2026, Hugo a parcouru 1 900 km à pied sur Strava. Ça représente quel trajet ?", photo: "photos/strava-hugo.jpg", last: 3, answer: "Rennes – Varsovie", decoys: ["Rennes – Barcelone", "Rennes – Paris", "Rennes – Rome"] },
   ],
 };
 
